@@ -1,6 +1,6 @@
 numpy>=2.0
 scipy>=1.13
-matplotlib>=3.9
+matplotlib>=3.11
 PySide6-Essentials>=6.7
 sympy>=1.13
 pytest>=8

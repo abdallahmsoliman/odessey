@@ -21,6 +21,7 @@ Type a differential equation and see its solution as a picture. When there is an
 - See every possible path as a field of arrows
 - Compare three ways of solving it
 - Solve equations that change very suddenly, with automatic steps
+- Use it in English or in Arabic
 
 ## Start it
 
@@ -54,7 +55,7 @@ The idea, the design and the rest of the code are mine.
 
 ## How I checked it
 
-25 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
+32 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
 
 To run the tests yourself:
 
@@ -88,6 +89,7 @@ One equation up to fourth order. The automatic steps show about how many steps t
 | Path | Contents |
 |---|---|
 | `code/ode.py` | equation parser, Euler, Heun and Runge-Kutta 4, and the three tools |
+| `code/arabic.py` | the Arabic words |
 | `code/calcsheet/` | shared inputs, checks, reports and window |
 | `code/tests/` | tests |
 | `assets/` | screenshots and worked examples |
@@ -99,6 +101,21 @@ One equation up to fourth order. The automatic steps show about how many steps t
 - Order of accuracy of one-step methods
 
 </details>
+
+<div dir="rtl">
+
+## بالعربية
+
+اكتب معادلة تفاضلية وشاهد حلها كصورة. إن وُجدت إجابة دقيقة يجدها ODEssey ويعرض كم تبتعد إجابة الحاسوب عنها.
+
+- اكتب معادلة وشاهد حلها
+- قارن الإجابة الدقيقة بإجابة الحاسوب
+- شاهد كل المسارات الممكنة كحقل من الأسهم
+- قارن ثلاث طرق للحل
+- حل معادلات تتغير فجأة
+- استخدمه بالإنجليزية أو بالعربية
+
+</div>
 
 ## License
 
