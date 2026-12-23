@@ -37,6 +37,43 @@ Type an equation in y and t. Get its type, the exact solution when one is found,
 
 Reference: Boyce and DiPrima, Elementary Differential Equations.
 
+## System of equations
+
+![System of equations](system-of-equations.png)
+
+Several equations that change each other, like rabbits and foxes. See them in time, and against each other.
+
+### Inputs
+
+| Input | Value |
+|---|---|
+| Equations and numbers | # rabbits and foxes<br>rabbits' = a*rabbits - b*rabbits*foxes<br>foxes' = c*rabbits*foxes - d*foxes<br>a = 1.1<br>b = 0.4<br>c = 0.1<br>d = 0.4  |
+| Starting values | 10, 5  |
+| End time | 40  |
+
+### Calculation
+
+| Quantity | Formula | Result |
+|---|---|---|
+| Type |  | 2 equations, nonlinear |
+| rabbits at t = 40 | end of the run | 3.4277 |
+| rabbits: smallest and largest | over the whole time | 0.5085 … 13.68 |
+| foxes at t = 40 | end of the run | 0.92145 |
+| foxes: smallest and largest | over the whole time | 0.9158 … 6.155 |
+| Resting point (0, 0) | every rate is 0; roots of the Jacobian | saddle |
+| Resting point (4, 2.75) | every rate is 0; roots of the Jacobian | circles around |
+| Steps of the two solvers | DOP853 and Radau | 82 / 1266 |
+
+### Checks
+
+- **PASS** Two solvers agree: they differ by 5.7e-06 % of the range; the limit is 1 %
+
+### Assumptions and notes
+
+- Give a number a name, for example a = 1.5, then change it and see what happens.
+
+Reference: Strogatz, Nonlinear Dynamics and Chaos.
+
 ## Slope field
 
 ![Slope field](slope-field.png)

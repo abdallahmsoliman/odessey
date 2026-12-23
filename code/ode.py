@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import math
 import re
+import warnings
 from functools import lru_cache
 
 import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
+from scipy.optimize import fsolve
 
 from calcsheet import Calculator, Field, InputError, Result
 
@@ -150,11 +152,13 @@ def reference(f, start, end, t, stiff=False):
     return sol.y.T
 
 
-def numbers(text, count, what):
+def numbers(text, count, what, names=()):
     try:
         values = tuple(float(v) for v in re.split(r"[,\s]+", text.strip()) if v)
     except ValueError:
         raise InputError(f"{what}: write numbers separated by commas.") from None
+    if names and len(values) != count:
+        raise InputError(f"{what}: write one number for each of {', '.join(names)}.")
     if len(values) != count or not all(map(math.isfinite, values)):
         raise InputError(f"{what}: this equation needs {count} value{'s' if count > 1 else ''}: y(0)" + ", y'(0)" * (count > 1) + " ..." * (count > 2))
     return values
@@ -283,12 +287,159 @@ def convergence(equation, start, end):
     return r
 
 
+def parse_system(text):
+    """Lines such as `x' = a*x - y` and `a = 1.5`. Returns the names and one formula for each."""
+    rates, numbers_ = {}, {}
+    for number, line in enumerate(text.splitlines(), 1):
+        line = line.split("#")[0].strip()
+        if not line:
+            continue
+        m = re.fullmatch(r"([A-Za-z]\w*)\s*('?)\s*=\s*([^=]+)", line, re.ASCII)
+        if not m:
+            raise InputError(f"Line {number}: write x' = ... for an equation, or a = 2 for a number.")
+        name, dash, value = m.groups()
+        if name == "t" or name in FUNCTIONS or name in rates or name in numbers_:
+            raise InputError(f"Line {number}: the name '{name}' is already used.")
+        if dash:
+            rates[name] = value
+        else:
+            try:
+                numbers_[name] = float(value)
+            except ValueError:
+                raise InputError(f"Line {number}: '{value.strip()}' is not a number.") from None
+    if not 1 <= len(rates) <= 6:
+        raise InputError("Write from 1 to 6 equations, for example x' = y.")
+    state = {n: sp.Symbol(f"S_{n}", real=True) for n in rates}
+    constants = {n: sp.Symbol(f"C_{n}", real=True) for n in numbers_}
+    swap = {constants[n]: sp.Float(v) for n, v in numbers_.items()}
+    return list(rates), list(state.values()), [expression(v, state | constants | {"t": T}).subs(swap) for v in rates.values()]
+
+
+def resting_points(f, jacobian, path):
+    """Places where nothing changes, near the path, and what happens around them."""
+    low, high = path.min(axis=0), path.max(axis=0)
+    size, found = np.maximum(high - low, 1e-6), []
+    starts = [path[0], path[-1], path.mean(axis=0), np.zeros(path.shape[1]), *path[:: max(1, len(path) // 12)]]
+    for start in starts:
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            point, info, ok, _ = fsolve(lambda y: f(0.0, y), start, full_output=True, xtol=1e-11)
+        if ok != 1 or not np.all(np.isfinite(point)) or np.abs(info["fvec"]).max() > 1e-7 or np.any(point < low - 3 * size) or np.any(point > high + 3 * size):
+            continue
+        if any(np.all(np.abs(point - p) < 1e-4 * size) for p, _ in found):
+            continue
+        roots = np.linalg.eigvals(jacobian(point))
+        real, turning = roots.real, np.abs(roots.imag).max() > 1e-7
+        near = 1e-7 * max(1, np.abs(roots).max())
+        word = ("spirals in" if turning else "pulls in") if real.max() < -near else ("spirals out" if turning else "pushes away") if real.min() > near else "saddle" if real.max() > near and real.min() < -near else "circles around" if turning else "not clear"
+        found.append((point, word))
+    return sorted(found, key=lambda p: tuple(p[0]))[:4]
+
+
+def system(equations, start, end):
+    names, state, formulas = parse_system(equations)
+    count = len(names)
+    y0 = np.array(numbers(start, count, "Starting values", names))
+    fast = sp.lambdify((T, *state), formulas, "numpy")
+    f = lambda t, y: np.array(fast(t, *y), float)
+    t = np.linspace(0, end, 1500)
+    answers, sizes = {}, {}
+    for method in ("DOP853", "Radau"):
+        calls = [0]
+
+        def limited(at, y):
+            calls[0] += 1
+            if calls[0] > 60_000:
+                raise InputError("This system needs too many steps. Shorten the time.")
+            return f(at, y)
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                sol = solve_ivp(limited, (0, end), y0, method=method, dense_output=True, rtol=1e-8, atol=1e-10)
+            except InputError:
+                if method == "DOP853" or answers:   # one of the two is enough for an answer, but not for the check
+                    continue
+                raise
+            except (ValueError, np.linalg.LinAlgError):
+                raise InputError("No smooth solution exists over the whole time range.") from None
+        if not sol.success or not np.all(np.isfinite(sol.y)):
+            raise InputError(f"The solution blows up near t = {sol.t[-1]:.3g}. Shorten the time or the step.")
+        answers[method], sizes[method] = sol.sol(t).T, len(sol.t) - 1
+    y = next(iter(answers.values()))
+    r = Result()
+    moving = any(e.has(T) for e in formulas)
+    linear = all(sp.diff(e, a, b) == 0 for e in formulas for a in state for b in state)
+    r.step("Type", "", f"{count} equations, {'linear' if linear else 'nonlinear'}")
+    for i, n in enumerate(names):
+        r.step(f"{n} at t = {end:g}", "end of the run", float(y[-1, i]))
+        r.step(f"{n}: smallest and largest", "over the whole time", f"{y[:, i].min():.4g} … {y[:, i].max():.4g}")
+    points = []
+    if not moving:
+        slopes = sp.lambdify(state, sp.Matrix(formulas).jacobian(state), "numpy")
+        points = resting_points(f, lambda p: np.array(slopes(*p), float), y)
+        for p, word in points:
+            r.step("Resting point (" + ", ".join(f"{v + 0.0:.4g}" for v in np.where(np.abs(p) < 1e-9, 0, p)) + ")", "every rate is 0; roots of the Jacobian", word)
+    if len(answers) == 2:
+        gap = float((np.abs(answers["DOP853"] - answers["Radau"]).max(axis=0) / np.maximum(np.ptp(y, axis=0), 1e-9 + 1e-6 * np.abs(y).max(axis=0))).max())
+        r.step("Steps of the two solvers", "DOP853 and Radau", f"{sizes['DOP853']} / {sizes['Radau']}")
+        r.check("Two solvers agree", gap < 0.01, f"they differ by {100 * gap:.2g} % of the range; the limit is 1 %")
+    else:
+        gap = None
+        only = next(iter(sizes))
+        r.step("Steps of the solver", only, str(sizes[only]))
+        r.check("Two solvers agree", False, "only one solver could finish, so the answer is not checked")
+    if gap is not None and gap >= 0.01:
+        r.notes.append("A very small change becomes a big one here. The shape can be right, but do not trust the exact numbers at the end.")
+    r.notes.append("Give a number a name, for example a = 1.5, then change it and see what happens.")
+    r.data = {"t": t, "y": y, "names": names, "points": points, "gap": gap}
+
+    def plot(fig):
+        axes = fig.subplots(1, 2, width_ratios=(3, 2)) if count > 1 else [fig.add_subplot()]
+        for i, n in enumerate(names):
+            axes[0].plot(t, y[:, i], lw=2, color=(BLUE, RED, INK, "#2f9e44", "#b7791f", "#5b45b0")[i], label=n)
+        axes[0].set(xlabel="t")
+        axes[0].legend()
+        if count > 1:
+            ax = axes[1]
+            ax.plot(y[:, 0], y[:, 1], color=BLUE, lw=1.5, zorder=2)
+            ax.margins(0.12)
+            if count == 2 and not moving:
+                (a, b), (c, d) = ax.get_xlim(), ax.get_ylim()
+                gx, gy = np.meshgrid(np.linspace(a, b, 17), np.linspace(c, d, 17))
+                with np.errstate(all="ignore"):
+                    u, v = (np.broadcast_to(np.asarray(q, float), gx.shape) / s for q, s in zip(fast(0.0, gx, gy), (b - a, d - c)))
+                    size = np.hypot(u, v)
+                    u, v = (np.where(size > 0, q / size, 0) for q in (u, v))
+                ax.quiver(gx, gy, np.nan_to_num(u), np.nan_to_num(v), color="#b9c7ce", angles="uv", width=0.004, pivot="mid", zorder=1)
+                ax.set(xlim=(a, b), ylim=(c, d))
+            ax.scatter([y[0, 0]], [y[0, 1]], color=RED, zorder=3)
+            ax.scatter([p[0] for p, _ in points], [p[1] for p, _ in points], marker="X", s=70, color=INK, zorder=3)
+            ax.set(xlabel=names[0], ylabel=names[1], title="Phase portrait")
+        for ax in axes:
+            ax.grid(alpha=0.25)
+    r.plot = plot
+    return r
+
+
+SYSTEM = """
+# rabbits and foxes
+rabbits' = a*rabbits - b*rabbits*foxes
+foxes' = c*rabbits*foxes - d*foxes
+a = 1.1
+b = 0.4
+c = 0.1
+d = 0.4
+"""
+
 F = Field
 CALCULATORS = [
     Calculator("Solve an equation", "Solvers", "Type an equation in y and t. Get its type, the exact solution when one is found, and a numerical solution.",
                (F("equation", "Equation", default="y'' + 0.6*y' + 9*y = 2*cos(2*t)", kind="text"), F("start", "Initial values y(0), y'(0), ...", default="1, 0", kind="text"),
                 F("end", "End time", "", 15, above=0), F("h", "Step", "", 0.05, above=0),
                 F("method", "Method", default="Runge-Kutta 4", choices=(*METHODS, AUTOMATIC), kind="choice")), solve, "Boyce and DiPrima, Elementary Differential Equations."),
+    Calculator("System of equations", "Solvers", "Several equations that change each other, like rabbits and foxes. See them in time, and against each other.",
+               (F("equations", "Equations and numbers", default=SYSTEM, kind="text"), F("start", "Starting values", default="10, 5", kind="text"), F("end", "End time", "", 40, above=0)),
+               system, "Strogatz, Nonlinear Dynamics and Chaos."),
     Calculator("Slope field", "Pictures", "See where solutions of y' = f(t, y) go from several starting points.",
                (F("rhs_text", "y' =", default="y*(1 - y/4)", kind="text"), F("start", "Starting values", default="0.2, 1, 6", kind="text"),
                 F("end", "End time", "", 8, above=0), F("low", "Window bottom", "", -1), F("high", "Window top", "", 7)), slope_field, "Direction fields for first-order equations."),

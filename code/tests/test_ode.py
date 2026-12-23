@@ -90,3 +90,41 @@ def test_automatic_steps_agree_with_the_exact_solution():
 def test_van_der_pol_with_a_sudden_jump():
     good = {c.name: c for c in ode.CALCULATORS}["Solve an equation"].run(equation="y'' = 300*(1 - y^2)*y' - y", start="2, 0", end=500, method=ode.AUTOMATIC)
     assert abs(good.data["y"][:, 0]).max() == pytest.approx(2, abs=0.05)
+
+
+SYSTEM = {c.name: c for c in ode.CALCULATORS}["System of equations"]
+
+
+def test_system_matches_a_circle():
+    d = SYSTEM.run(equations="x' = w*y\ny' = -w*x\nw = 2", start="0, 1", end=5).data
+    assert np.abs(d["y"][:, 0] - np.sin(2 * d["t"])).max() < 1e-6 and d["points"][0][1] == "circles around"
+
+
+def test_rabbits_and_foxes_keep_their_constant_and_their_resting_points():
+    d = SYSTEM.run().data
+    x, y = d["y"].T
+    kept = 0.1 * x - 0.4 * np.log(x) + 0.4 * y - 1.1 * np.log(y)
+    assert np.ptp(kept) < 1e-6
+    assert [(tuple(np.round(p, 6)), w) for p, w in d["points"]] == [((0.0, 0.0), "saddle"), ((4.0, 2.75), "circles around")]
+
+
+@pytest.mark.parametrize("text, word", [("x' = -x\ny' = -2*y", "pulls in"), ("x' = -x - 5*y\ny' = 5*x - y", "spirals in"), ("x' = 0.1*x - y\ny' = x + 0.1*y", "spirals out"), ("x' = 0.1*x\ny' = 0.2*y", "pushes away")])
+def test_resting_point_is_named(text, word):
+    assert SYSTEM.run(equations=text, start="1, 1", end=3).data["points"][0][1] == word
+
+
+def test_chaos_is_not_trusted():
+    lorenz = "x' = 10*(y - x)\ny' = x*(28 - z) - y\nz' = x*y - 8/3*z"
+    checks = lambda end: [c.ok for c in SYSTEM.run(equations=lorenz, start="1, 1, 1", end=end).checks]
+    assert checks(5) == [True] and checks(60) == [False]
+
+
+def test_stiff_system_still_gives_an_answer():
+    r = SYSTEM.run(equations="x' = -0.04*x + 1e4*y*z\ny' = 0.04*x - 1e4*y*z - 3e7*y^2\nz' = 3e7*y^2", start="1, 0, 0", end=400)
+    assert r.data["y"][-1, 0] == pytest.approx(0.4505, rel=1e-3) and r.data["y"][-1].sum() == pytest.approx(1)
+
+
+@pytest.mark.parametrize("change", [{"equations": "x = 1"}, {"equations": "x' = q"}, {"equations": "x' = 1\nx' = 2"}, {"equations": "sin' = 1"}, {"equations": "x' = __import__('os')"}, {"start": "1"}, {"equations": "x' = x^2", "start": "1", "end": 5}])
+def test_bad_system_is_refused(change):
+    with pytest.raises(InputError):
+        SYSTEM.run(**change)

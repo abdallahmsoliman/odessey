@@ -4,7 +4,7 @@
 
 **For students who can solve an equation but cannot see what it does.**
 
-![The home screen of ODEssey with its three tools](assets/home.png)
+![The home screen of ODEssey with its four tools](assets/home.png)
 
 **Status:** Working software.
 
@@ -21,6 +21,8 @@ Type a differential equation and see its solution as a picture. When there is an
 - See every possible path as a field of arrows
 - Compare three ways of solving it
 - Solve equations that change very suddenly, with automatic steps
+- Solve up to six equations together, like rabbits and foxes
+- See when the computer's answer cannot be trusted
 - Use it in English or in Arabic
 
 ## Start it
@@ -41,6 +43,7 @@ python app.py
 | Tool | Use it to |
 |---|---|
 | [Solve an equation](assets/worked-examples.md#solve-an-equation) | Type an equation in y and t. Get its type, the exact solution when one is found, and a numerical solution. |
+| [System of equations](assets/worked-examples.md#system-of-equations) | Several equations that change each other, like rabbits and foxes. See them in time, and against each other. |
 | [Slope field](assets/worked-examples.md#slope-field) | See where solutions of y' = f(t, y) go from several starting points. |
 | [Compare methods](assets/worked-examples.md#compare-methods) | Measure how fast Euler, Heun and Runge-Kutta 4 converge on your equation. |
 
@@ -55,7 +58,7 @@ The idea, the design and the rest of the code are mine.
 
 ## How I checked it
 
-32 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
+51 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
 
 To run the tests yourself:
 
@@ -65,7 +68,7 @@ pytest
 
 ## What is missing
 
-It solves one equation at a time, up to the fourth order.
+One equation goes up to the fourth order, and a system up to six equations. For a system there is no exact answer, only two solvers that check each other.
 
 <details>
 <summary><b>More details</b></summary>
@@ -74,6 +77,7 @@ It solves one equation at a time, up to the fourth order.
 
 - Euler, Heun and Runge-Kutta 4 are written out in the code rather than imported. For stiff equations there is a fourth choice, Radau from SciPy, which finds its own steps.
 - SymPy finds closed forms for constant-coefficient and simple first-order equations. Other equations are compared with a high-accuracy solver.
+- A system is solved by two different solvers. When they do not agree, the app says it. For two equations it also names the resting points: does the path come in, go out or circle around?
 - Slope fields, phase portraits and a convergence plot show behaviour and accuracy.
 
 ### Tests in detail
@@ -82,13 +86,13 @@ Six equations with known solutions are reproduced, a nonlinear pendulum keeps it
 
 ### Limits in detail
 
-One equation up to fourth order. The automatic steps show about how many steps the solver needed, not an error for every step.
+One equation up to fourth order, or a system of up to six first-order equations. The automatic steps show about how many steps the solver needed, not an error for every step.
 
 ### Files
 
 | Path | Contents |
 |---|---|
-| `code/ode.py` | equation parser, Euler, Heun and Runge-Kutta 4, and the three tools |
+| `code/ode.py` | equation parser, Euler, Heun and Runge-Kutta 4, systems, and the four tools |
 | `code/arabic.py` | the Arabic words |
 | `code/calcsheet/` | shared inputs, checks, reports and window |
 | `code/tests/` | tests |
@@ -113,6 +117,8 @@ One equation up to fourth order. The automatic steps show about how many steps t
 - شاهد كل المسارات الممكنة كحقل من الأسهم
 - قارن ثلاث طرق للحل
 - حل معادلات تتغير فجأة
+- حل حتى ست معادلات معًا، مثل الأرانب والثعالب
+- اعرف متى لا تثق بإجابة الحاسوب
 - استخدمه بالإنجليزية أو بالعربية
 
 </div>
