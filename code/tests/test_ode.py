@@ -70,3 +70,23 @@ def test_blow_up_is_reported():
 def test_logistic_curves_reach_capacity():
     for _, y in CALCS["Slope field"].run(end=20).data["curves"]:
         assert y[-1] == pytest.approx(4, abs=1e-3)
+
+
+def test_stiff_equations_need_few_automatic_steps():
+    solve = {c.name: c for c in ode.CALCULATORS}["Solve an equation"]
+    stiff = dict(equation="y' = -5000*(y - cos(t))", start="0", end=2)
+    with pytest.raises(InputError):
+        solve.run(**stiff, h=0.01, method="Runge-Kutta 4")                      # normal steps blow up
+    good = solve.run(**stiff, h=0.01, method=ode.AUTOMATIC)
+    steps = int(next(s.formula for s in good.steps if s.name.startswith("y at t")).split(", ")[1].split()[0])
+    assert good.data["error"] < 1e-5 and steps < 200 and all(c.ok for c in good.checks)
+
+
+def test_automatic_steps_agree_with_the_exact_solution():
+    good = {c.name: c for c in ode.CALCULATORS}["Solve an equation"].run(method=ode.AUTOMATIC)
+    assert good.data["error"] < 1e-5
+
+
+def test_van_der_pol_with_a_sudden_jump():
+    good = {c.name: c for c in ode.CALCULATORS}["Solve an equation"].run(equation="y'' = 300*(1 - y^2)*y' - y", start="2, 0", end=500, method=ode.AUTOMATIC)
+    assert abs(good.data["y"][:, 0]).max() == pytest.approx(2, abs=0.05)

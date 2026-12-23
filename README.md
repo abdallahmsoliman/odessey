@@ -20,6 +20,7 @@ Type a differential equation and see its solution as a picture. When there is an
 - Compare the exact answer with the computer's answer
 - See every possible path as a field of arrows
 - Compare three ways of solving it
+- Solve equations that change very suddenly, with automatic steps
 
 ## Start it
 
@@ -42,9 +43,18 @@ python app.py
 | [Slope field](assets/worked-examples.md#slope-field) | See where solutions of y' = f(t, y) go from several starting points. |
 | [Compare methods](assets/worked-examples.md#compare-methods) | Measure how fast Euler, Heun and Runge-Kutta 4 converge on your equation. |
 
+## Built on
+
+This project stands on open source work. Thank you to the people who made it.
+
+- [SciPy](https://github.com/scipy/scipy) (BSD licence): the solver with automatic steps (Radau), and the accurate answer to compare with.
+- [SymPy](https://github.com/sympy/sympy) (BSD licence): the exact solutions.
+
+The idea, the design and the rest of the code are mine.
+
 ## How I checked it
 
-22 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
+25 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
 
 To run the tests yourself:
 
@@ -54,14 +64,14 @@ pytest
 
 ## What is missing
 
-It solves one equation at a time, up to the fourth order. Equations that change very suddenly need very small steps.
+It solves one equation at a time, up to the fourth order.
 
 <details>
 <summary><b>More details</b></summary>
 
 ### How it works
 
-- Euler, Heun and Runge-Kutta 4 are written out in the code rather than imported.
+- Euler, Heun and Runge-Kutta 4 are written out in the code rather than imported. For stiff equations there is a fourth choice, Radau from SciPy, which finds its own steps.
 - SymPy finds closed forms for constant-coefficient and simple first-order equations. Other equations are compared with a high-accuracy solver.
 - Slope fields, phase portraits and a convergence plot show behaviour and accuracy.
 
@@ -71,7 +81,7 @@ Six equations with known solutions are reproduced, a nonlinear pendulum keeps it
 
 ### Limits in detail
 
-One equation up to fourth order, explicit methods only, so stiff equations need very small steps.
+One equation up to fourth order. The automatic steps show about how many steps the solver needed, not an error for every step.
 
 ### Files
 

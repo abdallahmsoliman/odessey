@@ -69,7 +69,9 @@ def classify(order, rhs, state):
 def exact(text: str, start: tuple[float, ...]):
     """Closed form for the families that solve quickly and reliably, otherwise None."""
     order, rhs, state = parse_ode(text)
-    linear, constant, _, forcing = classify(order, rhs, state)
+    linear, constant, factors, forcing = classify(order, rhs, state)
+    if constant and any(abs(float(c)) > 1000 for c in factors):      # SymPy can calculate for minutes with such big numbers
+        return None
     simple = linear and constant and not forcing.has(sp.tan, sp.log, sp.Abs, sp.atan, sp.sqrt, sp.tanh)
     quadratic = order == 1 and not rhs.has(T) and rhs.is_polynomial(state[0]) and sp.degree(rhs, state[0]) <= 2
     if not (simple or quadratic):
@@ -112,6 +114,17 @@ def rk4(f, t, y, h):
 
 
 METHODS = {"Runge-Kutta 4": (rk4, 4), "Heun": (heun, 2), "Euler": (euler, 1)}
+AUTOMATIC = "Automatic steps"          # Radau of SciPy: an implicit method that chooses its own steps
+
+
+def automatic(f, start, end, points):
+    """For stiff equations, where one part changes much faster than the rest. Returns the solution and the number of steps."""
+    t = np.linspace(0, end, points)
+    with np.errstate(all="ignore"):
+        sol = solve_ivp(f, (0, end), start, method="Radau", dense_output=True, rtol=1e-8, atol=1e-10)
+    if not sol.success:
+        raise InputError("No smooth solution exists over the whole time range.")
+    return t, sol.sol(t).T, len(sol.t) - 1
 
 
 def march(method, f, start, end, h):
@@ -129,9 +142,9 @@ def march(method, f, start, end, h):
     return t, y
 
 
-def reference(f, start, end, t):
+def reference(f, start, end, t, stiff=False):
     with np.errstate(all="ignore"):
-        sol = solve_ivp(f, (0, end), start, method="DOP853", t_eval=t, rtol=1e-10, atol=1e-12)
+        sol = solve_ivp(f, (0, end), start, method="LSODA" if stiff else "DOP853", t_eval=t, rtol=1e-10, atol=1e-12)
     if not sol.success or sol.y.shape[1] != len(t):
         raise InputError("No smooth solution exists over the whole time range.")
     return sol.y.T
@@ -153,7 +166,9 @@ def solve(equation, start, end, h, method):
     y0 = numbers(start, order, "Initial values")
     linear, constant, coefficients, forcing = classify(order, rhs, state)
     f = vector_field(rhs, state)
-    t, y = march(METHODS[method][0], f, np.array(y0), end, h)
+    auto = method == AUTOMATIC
+    t, y, steps = automatic(f, np.array(y0), end, 801) if auto else (*march(METHODS[method][0], f, np.array(y0), end, h), 0)
+    steps = steps or len(t) - 1
     closed = exact(equation, y0)
     r = Result()
     kind = "linear, constant coefficients" if constant else "linear, variable coefficients" if linear else "nonlinear"
@@ -175,11 +190,13 @@ def solve(equation, start, end, h, method):
             truth = reference(f, y0, end, t)[:, 0]
         source = "exact solution"
     else:
-        truth, source = reference(f, y0, end, t)[:, 0], "high-accuracy solver (DOP853)"
+        truth, source = reference(f, y0, end, t, stiff=auto)[:, 0], f"high-accuracy solver ({'LSODA' if auto else 'DOP853'})"
     error = float(np.max(np.abs(y[:, 0] - truth)))
-    r.step(f"y at t = {end:g}", f"{method}, {len(t)-1} steps", float(y[-1, 0]))
+    r.step(f"y at t = {end:g}", f"{method}, {steps} steps", float(y[-1, 0]))
     r.step("Largest error", f"compared with the {source}", error)
     scale = max(1e-12, float(np.max(np.abs(truth))))
+    if auto:
+        r.notes.append("The step box is not used. Radau is an implicit method from SciPy. It makes small steps only where the solution changes fast.")
     r.check("Step is small enough", error <= 0.01 * scale, f"error is {100*error/scale:.2g} % of the largest value; the limit is 1 %")
     r.data = {"t": t, "y": y, "truth": truth, "exact": closed, "error": error}
 
@@ -271,7 +288,7 @@ CALCULATORS = [
     Calculator("Solve an equation", "Solvers", "Type an equation in y and t. Get its type, the exact solution when one is found, and a numerical solution.",
                (F("equation", "Equation", default="y'' + 0.6*y' + 9*y = 2*cos(2*t)", kind="text"), F("start", "Initial values y(0), y'(0), ...", default="1, 0", kind="text"),
                 F("end", "End time", "", 15, above=0), F("h", "Step", "", 0.05, above=0),
-                F("method", "Method", default="Runge-Kutta 4", choices=tuple(METHODS), kind="choice")), solve, "Boyce and DiPrima, Elementary Differential Equations."),
+                F("method", "Method", default="Runge-Kutta 4", choices=(*METHODS, AUTOMATIC), kind="choice")), solve, "Boyce and DiPrima, Elementary Differential Equations."),
     Calculator("Slope field", "Pictures", "See where solutions of y' = f(t, y) go from several starting points.",
                (F("rhs_text", "y' =", default="y*(1 - y/4)", kind="text"), F("start", "Starting values", default="0.2, 1, 6", kind="text"),
                 F("end", "End time", "", 8, above=0), F("low", "Window bottom", "", -1), F("high", "Window top", "", 7)), slope_field, "Direction fields for first-order equations."),
