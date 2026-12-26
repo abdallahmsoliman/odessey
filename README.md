@@ -1,6 +1,6 @@
 # ODEssey
 
-[![Tests](https://github.com/EdroSoli/odessey/actions/workflows/tests.yml/badge.svg)](https://github.com/EdroSoli/odessey/actions/workflows/tests.yml)
+[![Tests](https://github.com/abdallahmsoliman/odessey/actions/workflows/tests.yml/badge.svg)](https://github.com/abdallahmsoliman/odessey/actions/workflows/tests.yml)
 
 **For students who can solve an equation but cannot see what it does.**
 
@@ -30,7 +30,7 @@ Type a differential equation and see its solution as a picture. When there is an
 You need Python 3.12 or newer. On Windows:
 
 ```
-git clone https://github.com/EdroSoli/odessey.git
+git clone https://github.com/abdallahmsoliman/odessey.git
 cd odessey/code
 python -m venv .venv
 .venv\Scripts\activate
@@ -127,4 +127,4 @@ One equation up to fourth order, or a system of up to six first-order equations.
 
 MIT, see [LICENSE](LICENSE).
 
-Made by [Abdallah Soliman](https://edrosoli.github.io/) · [LinkedIn](https://www.linkedin.com/in/abdallah392)
+Made by [Abdallah Soliman](https://abdallahmsoliman.github.io/) · [LinkedIn](https://www.linkedin.com/in/abdallah392)
