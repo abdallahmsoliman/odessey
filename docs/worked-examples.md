@@ -4,7 +4,7 @@ Each calculator run with its starting values. The app's **Export report** button
 
 ## Solve an equation
 
-![Solve an equation](solve-an-equation.png)
+![Solve an equation](../assets/solve-an-equation.png)
 
 Type an equation in y and t. Get its type, the exact solution when one is found, and a numerical solution.
 
@@ -39,7 +39,7 @@ Reference: Boyce and DiPrima, Elementary Differential Equations.
 
 ## System of equations
 
-![System of equations](system-of-equations.png)
+![System of equations](../assets/system-of-equations.png)
 
 Several equations that change each other, like rabbits and foxes. See them in time, and against each other.
 
@@ -76,7 +76,7 @@ Reference: Strogatz, Nonlinear Dynamics and Chaos.
 
 ## Slope field
 
-![Slope field](slope-field.png)
+![Slope field](../assets/slope-field.png)
 
 See where solutions of y' = f(t, y) go from several starting points.
 
@@ -102,7 +102,7 @@ Reference: Direction fields for first-order equations.
 
 ## Compare methods
 
-![Compare methods](compare-methods.png)
+![Compare methods](../assets/compare-methods.png)
 
 Measure how fast Euler, Heun and Runge-Kutta 4 converge on your equation.
 

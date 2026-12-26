@@ -42,10 +42,19 @@ python app.py
 
 | Tool | Use it to |
 |---|---|
-| [Solve an equation](assets/worked-examples.md#solve-an-equation) | Type an equation in y and t. Get its type, the exact solution when one is found, and a numerical solution. |
-| [System of equations](assets/worked-examples.md#system-of-equations) | Several equations that change each other, like rabbits and foxes. See them in time, and against each other. |
-| [Slope field](assets/worked-examples.md#slope-field) | See where solutions of y' = f(t, y) go from several starting points. |
-| [Compare methods](assets/worked-examples.md#compare-methods) | Measure how fast Euler, Heun and Runge-Kutta 4 converge on your equation. |
+| [Solve an equation](docs/worked-examples.md#solve-an-equation) | Type an equation in y and t. Get its type, the exact solution when one is found, and a numerical solution. |
+| [System of equations](docs/worked-examples.md#system-of-equations) | Several equations that change each other, like rabbits and foxes. See them in time, and against each other. |
+| [Slope field](docs/worked-examples.md#slope-field) | See where solutions of y' = f(t, y) go from several starting points. |
+| [Compare methods](docs/worked-examples.md#compare-methods) | Measure how fast Euler, Heun and Runge-Kutta 4 converge on your equation. |
+
+## In this repository
+
+| Folder | What is inside |
+|---|---|
+| [code](code/) | The app |
+| [tests](tests/) | The automatic tests |
+| [docs](docs/) | Worked examples with pictures |
+| [assets](assets/) | The pictures |
 
 ## Built on
 
@@ -60,10 +69,11 @@ The idea, the design and the rest of the code are mine.
 
 51 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
 
-To run the tests yourself:
+To run the tests yourself, go back to the main folder:
 
 ```
-pytest
+cd ..
+pytest tests
 ```
 
 ## What is missing
@@ -95,8 +105,9 @@ One equation up to fourth order, or a system of up to six first-order equations.
 | `code/ode.py` | equation parser, Euler, Heun and Runge-Kutta 4, systems, and the four tools |
 | `code/arabic.py` | the Arabic words |
 | `code/calcsheet/` | shared inputs, checks, reports and window |
-| `code/tests/` | tests |
-| `assets/` | screenshots and worked examples |
+| `tests/` | tests |
+| `docs/` | worked examples |
+| `assets/` | screenshots |
 
 ### References
 
