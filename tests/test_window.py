@@ -36,3 +36,16 @@ def test_every_example_fills_the_form_and_has_an_answer():
             assert not window.error.text() and window.result, (name, window.error.text())
             assert all(window.raw()[k] == v for k, v in inputs.items()), name
     assert keep
+
+
+def test_no_big_empty_place_between_the_boxes():
+    keep = QApplication.instance() or QApplication([])
+    window = MainWindow("Test", app.CALCULATORS)
+    window.resize(1320, 1000)
+    window.show()
+    for index in range(len(app.CALCULATORS)):
+        window.select(index)
+        keep.processEvents()
+        boxes = sorted((w.mapTo(window, w.rect().topLeft()).y(), w.height()) for w in window.widgets.values())
+        assert all(b[0] - (a[0] + a[1]) < 60 for a, b in zip(boxes, boxes[1:])), app.CALCULATORS[index].name
+    window.close()

@@ -68,7 +68,7 @@ The idea, the design and the rest of the code are mine.
 
 ## How I checked it
 
-56 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
+57 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
 
 To run the tests yourself, go back to the main folder:
 
