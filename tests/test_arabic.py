@@ -38,5 +38,14 @@ def test_picture_is_in_arabic_and_can_be_drawn(tool):
         assert not words, words
 
 
+@pytest.mark.parametrize("tool", app.CALCULATORS, ids=lambda c: c.name)
+def test_examples_are_in_arabic(tool):
+    for name, inputs in tool.examples:
+        result = tool.run(**inputs)
+        texts = [name, *(s.name for s in result.steps), *(t for c in result.checks for t in (c.name, c.detail)), *result.notes]
+        missing = [t for t in texts if re.search(r"[A-Za-z]{3}", t) and not OK.search(find(t) or "")]
+        assert not missing, (name, missing)
+
+
 def test_english_stays_english():
     assert tr("Home") == "Home"

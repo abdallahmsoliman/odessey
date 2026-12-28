@@ -17,6 +17,7 @@ Type a differential equation and see its solution as a picture. When there is an
 ## What you can do
 
 - Type an equation and see its solution
+- Choose a ready example, like coffee that gets cold or a virus in a town
 - Compare the exact answer with the computer's answer
 - See every possible path as a field of arrows
 - Compare three ways of solving it
@@ -67,7 +68,7 @@ The idea, the design and the rest of the code are mine.
 
 ## How I checked it
 
-51 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
+56 automatic tests pass. Six equations with known answers come out right, and the three methods are as accurate as the theory says.
 
 To run the tests yourself, go back to the main folder:
 

@@ -432,17 +432,38 @@ d = 0.4
 """
 
 F = Field
+EXAMPLES = (
+    ("Spring with a motor on it", {}),
+    ("Coffee that gets cold", {"equation": "y' = -0.1*(y - 22)", "start": "90", "end": "60", "h": "0.5"}),
+    ("Car on its shock absorbers", {"equation": "y'' + 4*y' + 60*y = 0", "start": "0.1, 0", "end": "3", "h": "0.01"}),
+    ("Pendulum with a big swing", {"equation": "y'' + 9.81*sin(y) = 0", "start": "2.5, 0", "end": "10", "h": "0.01"}),
+    ("A heart-like beat (Van der Pol)", {"equation": "y'' - 3*(1 - y^2)*y' + y = 0", "start": "0.5, 0", "end": "30", "h": "0.01", "method": AUTOMATIC}),
+)
+SYSTEMS = (
+    ("Rabbits and foxes", {}),
+    ("A virus in a town", {"equations": "# parts of the town: healthy, ill, well again\nhealthy' = -a*healthy*ill\nill' = a*healthy*ill - b*ill\nwell' = b*ill\na = 0.4\nb = 0.1", "start": "0.99, 0.01, 0", "end": "120"}),
+    ("An electric motor that starts", {"equations": "# current and speed\ncurrent' = (V - R*current - k*speed)/L\nspeed' = (k*current - b*speed)/J\nV = 12\nR = 1\nL = 0.05\nk = 0.1\nJ = 0.001\nb = 0.0005", "start": "0, 0", "end": "1"}),
+    ("Two cars on one spring", {"equations": "# places and speeds\nx' = v\nv' = -k*(x - z) - c*(v - w)\nz' = w\nw' = k*(x - z) + c*(v - w)\nk = 4\nc = 0.2", "start": "1, 0, 0, 0", "end": "25"}),
+    ("The butterfly (Lorenz)", {"equations": "# a small change becomes a big one\nx' = s*(y - x)\ny' = x*(r - z) - y\nz' = x*y - b*z\ns = 10\nr = 28\nb = 2.6667", "start": "1, 1, 1", "end": "25"}),
+)
+FIELDS = (
+    ("Growth with a limit", {}),
+    ("Coffee that gets cold", {"rhs_text": "-0.1*(y - 22)", "start": "90, 60, 5", "end": "40", "low": "0", "high": "100"}),
+    ("Two ends: up or away", {"rhs_text": "y*(1 - y)*(y - 2)", "start": "0.3, 0.9, 1.5, 2.4", "end": "6", "low": "-0.5", "high": "3"}),
+    ("Pushed by a wave", {"rhs_text": "sin(t) - 0.5*y", "start": "-3, 0, 3", "end": "20", "low": "-4", "high": "4"}),
+)
+
 CALCULATORS = [
     Calculator("Solve an equation", "Solvers", "Type an equation in y and t. Get its type, the exact solution when one is found, and a numerical solution.",
                (F("equation", "Equation", default="y'' + 0.6*y' + 9*y = 2*cos(2*t)", kind="text"), F("start", "Initial values y(0), y'(0), ...", default="1, 0", kind="text"),
                 F("end", "End time", "", 15, above=0), F("h", "Step", "", 0.05, above=0),
-                F("method", "Method", default="Runge-Kutta 4", choices=(*METHODS, AUTOMATIC), kind="choice")), solve, "Boyce and DiPrima, Elementary Differential Equations."),
+                F("method", "Method", default="Runge-Kutta 4", choices=(*METHODS, AUTOMATIC), kind="choice")), solve, "Boyce and DiPrima, Elementary Differential Equations.", EXAMPLES),
     Calculator("System of equations", "Solvers", "Several equations that change each other, like rabbits and foxes. See them in time, and against each other.",
                (F("equations", "Equations and numbers", default=SYSTEM, kind="text"), F("start", "Starting values", default="10, 5", kind="text"), F("end", "End time", "", 40, above=0)),
-               system, "Strogatz, Nonlinear Dynamics and Chaos."),
+               system, "Strogatz, Nonlinear Dynamics and Chaos.", SYSTEMS),
     Calculator("Slope field", "Pictures", "See where solutions of y' = f(t, y) go from several starting points.",
                (F("rhs_text", "y' =", default="y*(1 - y/4)", kind="text"), F("start", "Starting values", default="0.2, 1, 6", kind="text"),
-                F("end", "End time", "", 8, above=0), F("low", "Window bottom", "", -1), F("high", "Window top", "", 7)), slope_field, "Direction fields for first-order equations."),
+                F("end", "End time", "", 8, above=0), F("low", "Window bottom", "", -1), F("high", "Window top", "", 7)), slope_field, "Direction fields for first-order equations.", FIELDS),
     Calculator("Compare methods", "Pictures", "Measure how fast Euler, Heun and Runge-Kutta 4 converge on your equation.",
                (F("equation", "Equation", default="y'' + 0.6*y' + 9*y = 2*cos(2*t)", kind="text"), F("start", "Initial values y(0), y'(0), ...", default="1, 0", kind="text"),
                 F("end", "End time", "", 4, above=0)), convergence, "Order of accuracy of one-step methods."),

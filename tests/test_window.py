@@ -23,3 +23,16 @@ def test_save_and_open(tmp_path):
     window.open_case(str(file))
     assert window.error.text()
     assert keep
+
+
+def test_every_example_fills_the_form_and_has_an_answer():
+    keep = QApplication.instance() or QApplication([])
+    window = MainWindow("Test", app.CALCULATORS)
+    for index, tool in enumerate(app.CALCULATORS):
+        for number, (name, inputs) in enumerate(tool.examples, 1):
+            window.select(index)
+            window.use_example(number)
+            window.solve()
+            assert not window.error.text() and window.result, (name, window.error.text())
+            assert all(window.raw()[k] == v for k, v in inputs.items()), name
+    assert keep
